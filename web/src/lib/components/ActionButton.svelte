@@ -1,19 +1,16 @@
 <script lang="ts">
-  import { IconButton, type MenuItem } from '@immich/ui';
+  import type { ActionItem } from '$lib/types';
+  import { IconButton, type IconButtonProps } from '@immich/ui';
 
   type Props = {
-    action: MenuItem;
+    action: ActionItem;
   };
 
   const { action }: Props = $props();
-  const { title, icon, onSelect } = $derived(action);
+  const { title, icon, color = 'secondary', props: other = {}, onSelect } = $derived(action);
+  const onclick = (event: Event) => onSelect?.({ event, item: action });
 </script>
 
-<IconButton
-  shape="round"
-  color="secondary"
-  variant="ghost"
-  {icon}
-  aria-label={title}
-  onclick={(event: Event) => onSelect?.({ event, item: action })}
-/>
+{#if action.$if?.() ?? true}
+  <IconButton variant="ghost" {color} shape="round" {...other as IconButtonProps} {icon} aria-label={title} {onclick} />
+{/if}
