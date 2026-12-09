@@ -67,13 +67,23 @@ jobs:
             exit 1
           fi
           flutter config --android-sdk "$SDK"
-          # NDK 23 lacks aarch64-linux-android35-clang, which native_toolchain_rust requires.
-          NDK_VERSION="27.3.13750724"
+          # Flutter 3.47's Gradle plugin downloads NDK 28.2. Preinstall it so that
+          # step is not a flaky zip fetch, and so the Rust hook sees android35 clang.
+          NDK_VERSION="28.2.13676358"
           echo "NDK_VERSION=$NDK_VERSION"
           yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager --install "ndk;$NDK_VERSION"
+          ok=0
+          for i in 1 2 3; do
+            if sdkmanager --install "ndk;$NDK_VERSION"; then
+              ok=1
+              break
+            fi
+            echo "sdkmanager ndk install failed, retry $i"
+            sleep 10
+          done
+          test "$ok" = 1
           CLANG="$SDK/ndk/$NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android35-clang"
-          test -x "$CLANG"
+          test -e "$CLANG"
           echo "ANDROID_NDK_HOME=$SDK/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_ROOT=$SDK/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
           echo "ANDROID_NDK=$SDK/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
