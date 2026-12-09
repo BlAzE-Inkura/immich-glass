@@ -1,0 +1,126 @@
+name: Glass APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - 'glass/**'
+  pull_request:
+    branches:
+      - 'glass/**'
+
+concurrency:
+  group: glass-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    name: arm64 APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Flutter 3.47.2
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.2'
+          cache: true
+
+      - name: Rust 1.99.1
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.99.1'
+          targets: aarch64-linux-android
+
+      - name: Host packages
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang cmake ninja-build pkg-config libclang-dev patch
+
+      - name: Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install the NDK Flutter expects
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -z "$SDK" ]; then
+            echo "Android SDK not found"
+            exit 1
+          fi
+          flutter config --android-sdk "$SDK"
+          echo "NDK candidates:"
+          grep -RhoE "(ndkVersion|templateDefaultNdkVersion)[^0-9]*[0-9]+\.[0-9]+\.[0-9]+" "$FLUTTER_ROOT/packages/flutter_tools" | head || true
+          NDK_VERSION="$(grep -RhoE "(ndkVersion|templateDefaultNdkVersion)[^0-9]*[0-9]+\.[0-9]+\.[0-9]+" "$FLUTTER_ROOT/packages/flutter_tools" | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -1 || true)"
+          echo "NDK_VERSION=$NDK_VERSION"
+          if [ -z "$NDK_VERSION" ]; then
+            echo "Could not read Flutter's NDK version"
+            exit 1
+          fi
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager --install "ndk;$NDK_VERSION"
+          echo "ANDROID_NDK_HOME=$SDK/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$SDK/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+          LIBCLANG="$(find /usr/lib -name 'libclang.so*' | head -1)"
+          echo "LIBCLANG_PATH=$LIBCLANG" >> "$GITHUB_ENV"
+
+      - name: OpenAPI Dart client
+        working-directory: open-api
+        run: |
+          mkdir -p "$HOME/.npm-global"
+          npm install -g --prefix "$HOME/.npm-global" @openapitools/openapi-generator-cli@2.42.0
+          export PATH="$HOME/.npm-global/bin:$PATH"
+          bash ./bin/generate-dart-sdk.sh
+
+      - name: Flutter packages
+        working-directory: mobile
+        run: |
+          flutter pub get --enforce-lockfile
+          (cd packages/ui && flutter pub get --enforce-lockfile)
+          node ./scripts/build_runner_patch.mjs
+
+      - name: Codegen
+        working-directory: mobile
+        run: |
+          set -euo pipefail
+          dart run easy_localization:generate -S ../i18n
+          dart format lib/generated/codegen_loader.g.dart
+          dart run bin/generate_keys.dart
+          dart format lib/generated/translations.g.dart
+          find pigeon -name '*.dart' -print0 | xargs -0 -n1 dart run pigeon --input
+          dart format lib/platform/
+          dart run drift_dev make-migrations
+          dart run build_runner build --delete-conflicting-outputs
+
+      - name: Native bindings
+        working-directory: native/native_core
+        run: |
+          set -euo pipefail
+          cargo build -p native_core_ffi
+          flutter pub get
+          dart run ffigen --config ffigen.yaml
+
+      - name: Build release APK (arm64, debug signing)
+        working-directory: mobile
+        run: |
+          set -euo pipefail
+          # android/key.jks is absent, so release uses the debug keystore.
+          yes | flutter doctor --android-licenses >/dev/null || true
+          flutter build apk --release --target-platform android-arm64
+          ls -lh build/app/outputs/flutter-apk/
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: immich-glass-arm64
+          path: mobile/build/app/outputs/flutter-apk/*.apk
+          if-no-files-found: error
