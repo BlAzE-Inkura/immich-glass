@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   apk:
@@ -137,9 +137,27 @@ jobs:
           flutter build apk --release --target-platform android-arm64
           ls -lh build/app/outputs/flutter-apk/
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: immich-glass-arm64
-          path: mobile/build/app/outputs/flutter-apk/*.apk
-          if-no-files-found: error
+      - name: Publish rolling pre-release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          SRC="mobile/build/app/outputs/flutter-apk/app-release.apk"
+          test -f "$SRC"
+          cp "$SRC" "$RUNNER_TEMP/immich-glass-arm64.apk"
+          sha256sum "$RUNNER_TEMP/immich-glass-arm64.apk"
+          TAG=glass-latest
+          NOTES="Rolling arm64 APK (release build, debug signing) from ${GITHUB_SHA}."
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$RUNNER_TEMP/immich-glass-arm64.apk" --clobber
+            gh release edit "$TAG" --prerelease --latest=false --title "Immich Glass arm64" --notes "$NOTES"
+          else
+            gh release create "$TAG" "$RUNNER_TEMP/immich-glass-arm64.apk" \
+              --prerelease \
+              --latest=false \
+              --target "$GITHUB_SHA" \
+              --title "Immich Glass arm64" \
+              --notes "$NOTES"
+          fi
+          gh release view "$TAG" --json url,tagName --jq '"\(.tagName) \(.url)"'
