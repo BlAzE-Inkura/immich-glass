@@ -176,7 +176,21 @@ jobs:
           echo "versionCode=${BUILD_NUMBER}"
           df -h
           yes | flutter doctor --android-licenses >/dev/null || true
-          flutter build apk --release --target-platform android-arm64 --build-number="$BUILD_NUMBER"
+          # sqlite3's prebuilt download occasionally returns a file whose
+          # SHA-256 does not match the published hash. Retry the build and
+          # drop the cached binary so the next attempt fetches it again.
+          attempt=1
+          until flutter build apk --release --target-platform android-arm64 --build-number="$BUILD_NUMBER"; do
+            if [ "$attempt" -ge 3 ]; then
+              echo "flutter build apk failed after ${attempt} attempts"
+              rm -f android/glass-release.p12
+              exit 1
+            fi
+            echo "flutter build apk failed on attempt ${attempt}; clearing cached sqlite binaries and retrying"
+            find .dart_tool/hooks_runner -name 'libsqlite3*' -delete 2>/dev/null || true
+            attempt=$((attempt + 1))
+            sleep 20
+          done
           rm -f android/glass-release.p12
           ls -lh build/app/outputs/flutter-apk/
 
