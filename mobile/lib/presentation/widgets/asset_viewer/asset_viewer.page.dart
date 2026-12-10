@@ -169,7 +169,11 @@ class _AssetViewerState extends ConsumerState<AssetViewer> {
   }
 
   Future<void> _onAssetChanged(int index) async {
-    _currentPage = index;
+    if (mounted) {
+      setState(() => _currentPage = index);
+    } else {
+      _currentPage = index;
+    }
 
     final asset = await ref.read(timelineServiceProvider).getAssetAsync(index);
     if (asset == null) {
