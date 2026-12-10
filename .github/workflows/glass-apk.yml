@@ -127,14 +127,38 @@ jobs:
           dart run ffigen --config ffigen.yaml
           rm -rf ../target
 
-      - name: Build release APK (arm64, debug signing)
+      - name: Build release APK (arm64)
         working-directory: mobile
+        env:
+          GLASS_KEYSTORE_BASE64: ${{ secrets.GLASS_KEYSTORE_BASE64 }}
+          GLASS_STORE_PASSWORD: ${{ secrets.GLASS_STORE_PASSWORD }}
+          GLASS_KEY_PASSWORD: ${{ secrets.GLASS_KEY_PASSWORD }}
+          GLASS_KEY_ALIAS: ${{ secrets.GLASS_KEY_ALIAS }}
+          ALIAS: ${{ secrets.GLASS_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.GLASS_KEY_PASSWORD }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.GLASS_STORE_PASSWORD }}
+          GLASS_REQUIRE_RELEASE_SIGNING: "true"
         run: |
           set -euo pipefail
-          # android/key.jks is absent, so release uses the debug keystore.
+          missing=()
+          [ -z "${GLASS_KEYSTORE_BASE64:-}" ] && missing+=(GLASS_KEYSTORE_BASE64)
+          [ -z "${GLASS_STORE_PASSWORD:-}" ] && missing+=(GLASS_STORE_PASSWORD)
+          [ -z "${GLASS_KEY_PASSWORD:-}" ] && missing+=(GLASS_KEY_PASSWORD)
+          [ -z "${GLASS_KEY_ALIAS:-}" ] && missing+=(GLASS_KEY_ALIAS)
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "Glass APK signing secrets are missing: ${missing[*]}"
+            echo "Create them on BlAzE-Inkura/immich-glass. This workflow does not fall back to a debug keystore."
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$GLASS_KEYSTORE_BASE64" | base64 -d > android/key.jks
+          # Stay above the already published 3040299 and rise with every run.
+          BUILD_NUMBER=$((3040300 + GITHUB_RUN_NUMBER))
+          echo "versionCode=${BUILD_NUMBER}"
           df -h
           yes | flutter doctor --android-licenses >/dev/null || true
-          flutter build apk --release --target-platform android-arm64
+          flutter build apk --release --target-platform android-arm64 --build-number="$BUILD_NUMBER"
+          rm -f android/key.jks
           ls -lh build/app/outputs/flutter-apk/
 
       - name: Publish rolling pre-release
@@ -152,7 +176,7 @@ jobs:
           else
             TAG=glass-latest
           fi
-          NOTES="Rolling arm64 APK (release build, debug signing) from ${GITHUB_SHA} (${TAG})."
+          NOTES="Rolling arm64 release-signed APK from ${GITHUB_SHA} (${TAG})."
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$RUNNER_TEMP/immich-glass-arm64.apk" --clobber
             gh release edit "$TAG" --prerelease --latest=false --title "Immich Glass arm64" --notes "$NOTES"
