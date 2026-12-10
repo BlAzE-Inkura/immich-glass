@@ -17,6 +17,7 @@ import 'package:immich_mobile/presentation/widgets/action_buttons/download_statu
 import 'package:immich_mobile/presentation/widgets/asset_viewer/asset_page.widget.dart';
 import 'package:immich_mobile/presentation/widgets/asset_viewer/asset_preloader.dart';
 import 'package:immich_mobile/presentation/widgets/asset_viewer/asset_stack.provider.dart';
+import 'package:immich_mobile/presentation/widgets/asset_viewer/filmstrip.widget.dart';
 import 'package:immich_mobile/presentation/widgets/asset_viewer/viewer_bottom_app_bar.widget.dart';
 import 'package:immich_mobile/presentation/widgets/asset_viewer/viewer_top_app_bar.widget.dart';
 import 'package:immich_mobile/providers/asset_viewer/asset_viewer.provider.dart';
@@ -321,6 +322,19 @@ class _AssetViewerState extends ConsumerState<AssetViewer> {
                 ),
               ),
             ),
+            if (showingControls)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 92 + context.padding.bottom,
+                child: ViewerFilmstrip(
+                  currentIndex: _currentPage,
+                  onJump: (index) {
+                    _pageController.jumpToPage(index);
+                    unawaited(_onAssetChanged(index));
+                  },
+                ),
+              ),
             if (!CurrentPlatform.isIOS)
               IgnorePointer(
                 child: AnimatedContainer(

@@ -14,6 +14,7 @@ import 'package:immich_mobile/presentation/pages/search/paginated_search.provide
 import 'package:immich_mobile/providers/asset_viewer/asset_viewer.provider.dart';
 import 'package:immich_mobile/providers/user.provider.dart';
 import 'package:immich_mobile/routing/router.dart';
+import 'package:immich_mobile/theme/glass_tokens.dart';
 
 const _collapsedTagsMaxHeight = 140.0;
 
@@ -71,8 +72,9 @@ class _TagDetailsState extends ConsumerState<TagDetails> {
 
     final tags = ref.watch(Store.tags.forAsset(asset.id)).valueOrNull ?? const <Tag>[];
     final tagAction = const TagAction(source: .viewer).create(context, ref);
-    final tagBackground = context.primaryColor.withAlpha(25);
-    final tagBorder = context.colorScheme.outlineVariant;
+    final tokens = GlassTokens.of(context);
+    final tagBackground = tokens.cyan.withValues(alpha: 0.16);
+    final tagBorder = tokens.cyan.withValues(alpha: 0.45);
     final tagText = context.colorScheme.onSurface;
     final brandColor = context.primaryColor;
     final chipTheme = context.themeData.copyWith(

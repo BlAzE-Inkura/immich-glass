@@ -16,7 +16,9 @@ import 'package:immich_mobile/providers/infrastructure/readonly_mode.provider.da
 import 'package:immich_mobile/providers/search/search_input_focus.provider.dart';
 import 'package:immich_mobile/providers/tab.provider.dart';
 import 'package:immich_mobile/routing/router.dart';
+import 'package:immich_mobile/theme/glass_tokens.dart';
 import 'package:immich_mobile/widgets/common/liquid_glass_bar.dart';
+import 'package:immich_mobile/widgets/glass/glass_surface.dart';
 
 @RoutePage()
 class TabShellPage extends ConsumerStatefulWidget {
@@ -46,8 +48,8 @@ class _TabShellPageState extends ConsumerState<TabShellPage> {
       ),
       NavigationDestination(
         label: context.t.albums,
-        icon: const Icon(Icons.photo_album_outlined),
-        selectedIcon: Icon(Icons.photo_album_rounded, color: context.primaryColor),
+        icon: const Icon(Icons.group_outlined),
+        selectedIcon: Icon(Icons.group, color: context.primaryColor),
         enabled: !isReadonlyModeEnabled,
       ),
       NavigationDestination(
@@ -181,20 +183,88 @@ class _BottomNavigationBarState extends ConsumerState<_BottomNavigationBar> {
       return const SizedBox.shrink();
     }
 
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    // 80dp keeps the four tabs inside the thumb zone on a tall phone.
-    return LiquidGlassBar(
-      child: NavigationBar(
-        selectedIndex: widget.tabsRouter.activeIndex,
-        onDestinationSelected: (index) => _onNavigationSelected(widget.tabsRouter, index, ref),
-        destinations: widget.destinations.cast<NavigationDestination>(),
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        shadowColor: Colors.transparent,
-        elevation: 0,
-        height: 80,
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-        indicatorColor: isDark ? const Color(0x38FFFFFF) : const Color(0xCCFFFFFF),
+    final tokens = GlassTokens.of(context);
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    const labels = ['Fotos', 'Suche', 'Teilen', 'Bibliothek'];
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16, 0, 16, bottom + 8),
+      child: GlassSurface(
+        radius: tokens.pillRadius,
+        highlight: GlassHighlight.top,
+        child: SizedBox(
+          height: 64,
+          child: Row(
+            children: [
+              for (var i = 0; i < widget.destinations.length; i++)
+                Expanded(
+                  child: _GlassTab(
+                    destination: widget.destinations[i] as NavigationDestination,
+                    label: labels[i],
+                    selected: widget.tabsRouter.activeIndex == i,
+                    onTap: () => _onNavigationSelected(widget.tabsRouter, i, ref),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GlassTab extends StatelessWidget {
+  const _GlassTab({required this.destination, required this.label, required this.selected, required this.onTap});
+
+  final NavigationDestination destination;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = GlassTokens.of(context);
+    final enabled = destination.enabled;
+    final color = !enabled
+        ? tokens.muted.withValues(alpha: 0.4)
+        : selected
+        ? tokens.cyan
+        : tokens.onGlass.withValues(alpha: 0.72);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: enabled ? onTap : null,
+          borderRadius: BorderRadius.circular(tokens.pillRadius),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: selected ? tokens.cyan.withValues(alpha: 0.16) : Colors.transparent,
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: selected ? [BoxShadow(color: tokens.cyan.withValues(alpha: 0.30), blurRadius: 12)] : null,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                IconTheme(
+                  data: IconThemeData(color: color, size: 22),
+                  child: selected ? (destination.selectedIcon ?? destination.icon) : destination.icon,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: tokens.fontFamily,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: color,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
