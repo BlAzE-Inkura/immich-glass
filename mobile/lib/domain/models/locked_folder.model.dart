@@ -14,7 +14,7 @@ class GlassLockedFolder {
   final bool unassigned;
 }
 
-enum LockedFolderFailure { missing, sessionExpired, other }
+enum LockedFolderFailure { missing, sessionExpired, rejected, other }
 
 LockedFolderFailure classifyLockedFolderStatus(int statusCode) {
   if (statusCode == 404) {

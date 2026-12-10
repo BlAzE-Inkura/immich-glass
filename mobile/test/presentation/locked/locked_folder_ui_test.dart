@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:immich_mobile/domain/models/locked_folder.model.dart';
 import 'package:immich_mobile/presentation/pages/locked/locked_folder_overview.dart';
 import 'package:immich_mobile/presentation/pages/locked/move_to_folder_sheet.dart';
@@ -18,6 +19,50 @@ Widget _app(Widget child) {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('a scoped timeline override keeps selection out of the parent ref', (tester) async {
+    final dependency = Provider<int>((ref) => 0);
+    final selection = NotifierProvider<_SelectionProbe, int>(_SelectionProbe.new, dependencies: [dependency]);
+    int? parentSaw;
+    int? childSaw;
+
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          home: Consumer(
+            builder: (context, parent, _) {
+              return ProviderScope(
+                overrides: [dependency.overrideWithValue(1)],
+                child: Consumer(
+                  builder: (context, child, _) {
+                    return Column(
+                      children: [
+                        TextButton(onPressed: () => child.read(selection.notifier).mark(), child: const Text('select')),
+                        TextButton(
+                          onPressed: () {
+                            parentSaw = parent.read(selection);
+                            childSaw = child.read(selection);
+                          },
+                          child: const Text('read'),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('select'));
+    await tester.tap(find.text('read'));
+    await tester.pump();
+
+    expect(childSaw, 1);
+    expect(parentSaw, 0);
+  });
 
   test('404 falls back and 401 returns to the PIN session', () {
     expect(classifyLockedFolderStatus(404), LockedFolderFailure.missing);
@@ -67,8 +112,8 @@ void main() {
         Scaffold(
           body: MoveToFolderSheet(
             folders: const [GlassLockedFolder(id: 'folder-1', name: 'Tresor', assetCount: 3)],
-            onSelect: (folder) => selected = folder.id,
-            onCreate: () => created = true,
+            onSelect: (folder) async => selected = folder.id,
+            onCreate: () async => created = true,
             onSkip: () => skipped = true,
           ),
         ),
@@ -126,6 +171,13 @@ void main() {
     await tester.pump();
     expect(asked, isTrue);
   });
+}
+
+class _SelectionProbe extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void mark() => state = 1;
 }
 
 class _GermanProbe {

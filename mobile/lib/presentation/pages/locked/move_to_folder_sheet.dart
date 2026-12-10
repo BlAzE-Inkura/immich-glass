@@ -27,9 +27,21 @@ Future<void> offerLockedFolderAfterLock(BuildContext context, WidgetRef ref, Lis
       folders: folders,
       onSkip: () => Navigator.pop(sheetContext),
       onSelect: (folder) async {
-        await repository.move(folder.id, assetIds);
-        if (sheetContext.mounted) {
-          Navigator.pop(sheetContext);
+        final copy = LockedFolderCopy.of(sheetContext);
+        try {
+          await repository.move(folder.id, assetIds);
+          if (sheetContext.mounted) {
+            Navigator.pop(sheetContext);
+          }
+        } on LockedFolderRequestException catch (error) {
+          if (!sheetContext.mounted) {
+            return;
+          }
+          ScaffoldMessenger.of(sheetContext).showSnackBar(
+            SnackBar(
+              content: Text(error.failure == LockedFolderFailure.rejected ? copy.moveRejected : copy.moveFailed),
+            ),
+          );
         }
       },
       onCreate: () async {
@@ -49,10 +61,22 @@ Future<void> offerLockedFolderAfterLock(BuildContext context, WidgetRef ref, Lis
         if (name == null || name.isEmpty) {
           return;
         }
-        final created = await repository.create(name);
-        await repository.move(created.id, assetIds);
-        if (sheetContext.mounted) {
-          Navigator.pop(sheetContext);
+        try {
+          final created = await repository.create(name);
+          await repository.move(created.id, assetIds);
+          if (sheetContext.mounted) {
+            Navigator.pop(sheetContext);
+          }
+        } on LockedFolderRequestException catch (error) {
+          if (!sheetContext.mounted) {
+            return;
+          }
+          final copy = LockedFolderCopy.of(sheetContext);
+          ScaffoldMessenger.of(sheetContext).showSnackBar(
+            SnackBar(
+              content: Text(error.failure == LockedFolderFailure.rejected ? copy.moveRejected : copy.moveFailed),
+            ),
+          );
         }
       },
     ),
@@ -69,8 +93,8 @@ class MoveToFolderSheet extends StatelessWidget {
   });
 
   final List<GlassLockedFolder> folders;
-  final ValueChanged<GlassLockedFolder> onSelect;
-  final VoidCallback onCreate;
+  final Future<void> Function(GlassLockedFolder folder) onSelect;
+  final Future<void> Function() onCreate;
   final VoidCallback? onSkip;
 
   @override
