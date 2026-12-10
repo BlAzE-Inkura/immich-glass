@@ -23,6 +23,9 @@ class LockedFolderCopy {
   String get save => german ? 'Speichern' : 'Save';
   String get cancel => german ? 'Abbrechen' : 'Cancel';
   String get move => german ? 'In Ordner verschieben' : 'Move to folder';
+  String get moveFailed => german ? 'Verschieben ist fehlgeschlagen.' : 'Could not move the photos.';
+  String get moveRejected =>
+      german ? 'Der Server hat die Fotos nicht verschoben.' : 'The server did not move the photos.';
   String get remove => german ? 'Aus Ordner nehmen' : 'Remove from folder';
   String get skip => german ? 'Überspringen' : 'Skip';
   String get newFolder => german ? 'Neuer Ordner' : 'New folder';

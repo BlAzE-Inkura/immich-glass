@@ -44,8 +44,12 @@ class LockedFolderApiRepository {
     return dto?.assetIds ?? const [];
   }
 
-  Future<void> move(String folderId, List<String> assetIds) {
-    return _guard(_api.lockedFoldersApi.addLockedFolderAssets(folderId, BulkIdsDto(ids: assetIds)));
+  Future<void> move(String folderId, List<String> assetIds) async {
+    final rows = await _guard(_api.lockedFoldersApi.addLockedFolderAssets(folderId, BulkIdsDto(ids: assetIds)));
+    final rejected = rows == null || rows.any((row) => !row.success);
+    if (rejected) {
+      throw const LockedFolderRequestException(LockedFolderFailure.rejected);
+    }
   }
 
   Future<void> remove(String folderId, List<String> assetIds) {
