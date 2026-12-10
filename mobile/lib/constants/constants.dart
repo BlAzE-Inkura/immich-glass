@@ -46,6 +46,9 @@ const String kImmichAppStoreLink = "https://apps.apple.com/app/immich/id16139456
 const String kImmichPlayStoreLink = "https://play.google.com/store/apps/details?id=app.alextran.immich";
 const String kImmichLatestRelease = "https://github.com/immich-app/immich/releases/latest";
 
+/// Prefilled on the login screen. Editable, and not stored until the user continues.
+const String kGlassDefaultServerUrl = 'http://100.64.141.123:2283';
+
 const int kPhotoTabIndex = 0;
 const int kSearchTabIndex = 1;
 const int kAlbumTabIndex = 2;
