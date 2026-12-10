@@ -4,7 +4,9 @@ import 'package:immich_mobile/presentation/widgets/asset_viewer/bottom_bar.widge
 import 'package:immich_mobile/providers/asset_viewer/asset_viewer.provider.dart';
 
 class ViewerBottomAppBar extends ConsumerWidget {
-  const ViewerBottomAppBar({super.key});
+  const ViewerBottomAppBar({super.key, this.filmstrip});
+
+  final Widget? filmstrip;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -14,7 +16,11 @@ class ViewerBottomAppBar extends ConsumerWidget {
 
     return IgnorePointer(
       ignoring: opacity < 1.0,
-      child: AnimatedOpacity(opacity: opacity, duration: Durations.short2, child: const ViewerBottomBar()),
+      child: AnimatedOpacity(
+        opacity: opacity,
+        duration: Durations.short2,
+        child: ViewerBottomBar(filmstrip: filmstrip),
+      ),
     );
   }
 }

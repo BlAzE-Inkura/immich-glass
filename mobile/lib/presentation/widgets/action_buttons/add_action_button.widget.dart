@@ -183,6 +183,8 @@ class _AddActionButtonState extends ConsumerState<AddActionButton> {
         return BaseActionButton(
           iconData: Icons.add,
           label: context.t.add_to_bottom_bar,
+          iconOnly: true,
+          minWidth: 48,
           onPressed: () => controller.isOpen ? controller.close() : controller.open(),
         );
       },
