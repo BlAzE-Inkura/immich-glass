@@ -14,6 +14,7 @@ import 'package:immich_mobile/presentation/widgets/people/person_edit_name_modal
 import 'package:immich_mobile/providers/routes.provider.dart';
 import 'package:immich_mobile/routing/router.dart';
 import 'package:immich_mobile/utils/image_url_builder.dart';
+import 'package:immich_mobile/theme/glass_tokens.dart';
 import 'package:immich_mobile/utils/people.utils.dart';
 
 class PeopleDetails extends ConsumerWidget {
@@ -45,12 +46,12 @@ class PeopleDetails extends ConsumerWidget {
                 ),
               ),
               SizedBox(
-                height: 160,
+                height: 96,
                 child: ListView(
                   padding: const EdgeInsets.only(left: 16.0),
                   scrollDirection: Axis.horizontal,
                   children: [
-                    for (final person in people)
+                    for (final person in people.take(2))
                       _Avatar(
                         person: person,
                         assetFileCreatedAt: asset.createdAt,
@@ -58,7 +59,6 @@ class PeopleDetails extends ConsumerWidget {
                           final previousRouteData = ref.read(previousRouteDataProvider);
                           final previousRouteArgs = previousRouteData?.arguments;
 
-                          // Prevent circular navigation
                           if (previousRouteArgs is PersonRouteArgs && previousRouteArgs.person.id == person.id) {
                             context.back();
                             return;
@@ -74,6 +74,7 @@ class PeopleDetails extends ConsumerWidget {
                           },
                         ),
                       ),
+                    if (people.length > 2) _MorePeople(count: people.length - 2),
                   ],
                 ),
               ),
@@ -94,7 +95,7 @@ class _Avatar extends StatelessWidget {
   final DateTime assetFileCreatedAt;
   final VoidCallback? onTap;
   final VoidCallback? onNameTap;
-  final double imageSize = 96;
+  final double imageSize = 56;
 
   const _Avatar({required this.person, required this.assetFileCreatedAt, this.onTap, this.onNameTap});
 
@@ -114,7 +115,9 @@ class _Avatar extends StatelessWidget {
               child: SizedBox(
                 height: imageSize,
                 child: Material(
-                  shape: CircleBorder(side: BorderSide(color: context.primaryColor.withAlpha(50), width: 1.0)),
+                  shape: CircleBorder(
+                    side: BorderSide(color: GlassTokens.of(context).onGlass.withValues(alpha: 0.45), width: 1.5),
+                  ),
                   shadowColor: context.colorScheme.shadow,
                   elevation: 3,
                   child: CircleAvatar(
@@ -164,6 +167,40 @@ class _Avatar extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _MorePeople extends StatelessWidget {
+  const _MorePeople({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = GlassTokens.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(right: 16),
+      child: Column(
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: tokens.onGlass.withValues(alpha: 0.45), width: 1.5),
+              color: tokens.cyan.withValues(alpha: 0.12),
+            ),
+            child: Text('+$count', style: tokens.mono(context, size: 14, color: tokens.cyan)),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Mehr',
+            style: TextStyle(fontFamily: tokens.fontFamily, fontSize: 12, color: tokens.muted),
+          ),
+        ],
       ),
     );
   }

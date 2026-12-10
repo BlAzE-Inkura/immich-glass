@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:immich_mobile/constants/locales.dart';
 import 'package:immich_mobile/extensions/theme_extensions.dart';
+import 'package:immich_mobile/theme/glass_tokens.dart';
 
 class ImmichTheme {
   final ColorScheme light;
@@ -13,10 +14,12 @@ class ImmichTheme {
 ThemeData getThemeData({required ColorScheme colorScheme, required Locale locale}) {
   final isDark = colorScheme.brightness == Brightness.dark;
 
+  final tokens = isDark ? GlassTokens.dark : GlassTokens.light;
   return ThemeData(
     useMaterial3: true,
     brightness: colorScheme.brightness,
     colorScheme: colorScheme,
+    extensions: [tokens],
     primaryColor: colorScheme.primary,
     hintColor: colorScheme.onSurfaceSecondary,
     focusColor: colorScheme.primary,
@@ -24,7 +27,7 @@ ThemeData getThemeData({required ColorScheme colorScheme, required Locale locale
     splashColor: colorScheme.primary.withValues(alpha: 0.1),
     highlightColor: colorScheme.primary.withValues(alpha: 0.1),
     bottomSheetTheme: BottomSheetThemeData(backgroundColor: colorScheme.surfaceContainer),
-    fontFamily: _getFontFamilyFromLocale(locale),
+    fontFamily: _getFontFamilyFromLocale(locale) ?? GlassTokens.fontFamilyName,
     snackBarTheme: SnackBarThemeData(
       contentTextStyle: TextStyle(
         fontFamily: _getFontFamilyFromLocale(locale),

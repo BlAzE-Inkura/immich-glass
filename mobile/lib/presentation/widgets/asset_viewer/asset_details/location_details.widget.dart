@@ -10,6 +10,7 @@ import 'package:immich_mobile/generated/translations.g.dart';
 import 'package:immich_mobile/presentation/actions/edit_location.action.dart';
 import 'package:immich_mobile/presentation/widgets/asset_viewer/sheet_tile.widget.dart';
 import 'package:immich_mobile/widgets/asset_viewer/detail_panel/exif_map.dart';
+import 'package:immich_mobile/widgets/glass/glass_tile_frame.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 
 class LocationDetails extends ConsumerStatefulWidget {
@@ -86,11 +87,17 @@ class _LocationDetailsState extends ConsumerState<LocationDetails> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  ExifMap(
-                    exifInfo: exifInfo!,
-                    markerId: asset.id,
-                    markerAssetThumbhash: asset.thumbHash,
-                    onMapCreated: _onMapCreated,
+                  GlassTileFrame(
+                    showCheck: false,
+                    child: SizedBox(
+                      height: 112,
+                      child: ExifMap(
+                        exifInfo: exifInfo!,
+                        markerId: asset.id,
+                        markerAssetThumbhash: asset.thumbHash,
+                        onMapCreated: _onMapCreated,
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 16),
                   if (locationName != null)

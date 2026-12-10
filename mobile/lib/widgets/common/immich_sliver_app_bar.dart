@@ -20,7 +20,10 @@ import 'package:immich_mobile/providers/user.provider.dart';
 import 'package:immich_mobile/routing/router.dart';
 import 'package:immich_mobile/widgets/asset_viewer/cast_dialog.dart';
 import 'package:immich_mobile/widgets/common/app_bar_dialog/app_bar_dialog.dart';
+import 'package:immich_mobile/theme/glass_tokens.dart';
+import 'package:immich_mobile/utils/url_helper.dart';
 import 'package:immich_mobile/widgets/common/liquid_glass_bar.dart';
+import 'package:immich_mobile/widgets/glass/server_link.dart';
 import 'package:immich_mobile/widgets/common/user_circle_avatar.dart';
 
 class ImmichSliverAppBar extends ConsumerWidget {
@@ -65,13 +68,11 @@ class ImmichSliverAppBar extends ConsumerWidget {
           pinned: pinned,
           snap: snap,
           expandedHeight: expandedHeight,
+          toolbarHeight: 72,
           automaticallyImplyLeading: false,
           centerTitle: false,
-          flexibleSpace: const LiquidGlassBar(
-            highlight: LiquidGlassHighlight.bottom,
-            child: SizedBox.expand(),
-          ),
-          title: title ?? const _ImmichLogoWithText(),
+          flexibleSpace: const LiquidGlassBar(highlight: LiquidGlassHighlight.bottom, child: SizedBox.expand()),
+          title: title ?? const _GlassHomeTitle(),
           actions: [
             const _SyncStatusIndicator(),
             if (isCasting && !isReadonlyModeEnabled)
@@ -87,6 +88,45 @@ class ImmichSliverAppBar extends ConsumerWidget {
         ),
       ),
     );
+  }
+}
+
+class _GlassHomeTitle extends StatelessWidget {
+  const _GlassHomeTitle();
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = GlassTokens.of(context);
+    final kind = classifyServerUrl(getServerUrl());
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          'Immich Glass',
+          style: TextStyle(
+            fontFamily: tokens.fontFamily,
+            fontWeight: FontWeight.w600,
+            fontSize: 18,
+            color: tokens.onGlass,
+          ),
+        ),
+        const SizedBox(height: 2),
+        _ConnectionPill(kind: kind),
+      ],
+    );
+  }
+}
+
+class _ConnectionPill extends StatelessWidget {
+  const _ConnectionPill({required this.kind});
+
+  final GlassLinkKind kind;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = GlassTokens.of(context);
+    return Text('• ${glassLinkLabel(kind)}', style: tokens.mono(context, size: 11, color: tokens.cyan));
   }
 }
 
@@ -193,6 +233,13 @@ class _BackupIndicator extends ConsumerWidget {
       isUploading: isUploading,
     );
 
+    final backup = ref.watch(backupProvider);
+    final total = backup.totalCount;
+    final done = backup.backupCount;
+    final showCount = total > 0 && (backup.remainderCount > 0 || backup.uploadItems.isNotEmpty);
+    final progress = total == 0 ? null : (done / total).clamp(0.0, 1.0);
+    final tokens = GlassTokens.of(context);
+
     return IconButton(
       onPressed: () => context.pushRoute(const BackupRoute()),
       icon: Badge(
@@ -201,7 +248,33 @@ class _BackupIndicator extends ConsumerWidget {
         alignment: Alignment.bottomRight,
         isLabelVisible: indicatorIcon != null,
         offset: const Offset(-2, -12),
-        child: Icon(Icons.backup_rounded, size: _kBadgeWidgetSize, color: context.primaryColor),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (showCount)
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: Text('$done / $total', style: tokens.mono(context, size: 11, color: tokens.cyan)),
+              ),
+            SizedBox(
+              width: _kBadgeWidgetSize,
+              height: _kBadgeWidgetSize,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  if (showCount && progress != null)
+                    CircularProgressIndicator(
+                      value: progress,
+                      strokeWidth: 2,
+                      color: tokens.cyan,
+                      backgroundColor: tokens.cyan.withValues(alpha: 0.18),
+                    ),
+                  Icon(Icons.backup_rounded, size: 18, color: tokens.cyan),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
