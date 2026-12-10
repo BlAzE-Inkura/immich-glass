@@ -48,11 +48,11 @@ jobs:
           push: true
           provenance: false
           tags: |
-            ${{ steps.image.outputs.name }}:v3.4.2-glass.1
+            ${{ steps.image.outputs.name }}:v3.4.2-glass.2
             ${{ steps.image.outputs.name }}:sha-${{ github.sha }}
           build-args: |
             BUILD_ID=${{ github.run_id }}
-            BUILD_IMAGE=${{ steps.image.outputs.name }}:v3.4.2-glass.1
+            BUILD_IMAGE=${{ steps.image.outputs.name }}:v3.4.2-glass.2
             BUILD_SOURCE_REF=${{ github.ref_name }}
             BUILD_SOURCE_COMMIT=${{ github.sha }}
           cache-from: type=gha
