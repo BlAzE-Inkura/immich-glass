@@ -14,8 +14,10 @@ class ViewerBottomAppBar extends ConsumerWidget {
     final double opacity =
         ref.watch(assetViewerProvider.select((s) => s.backgroundOpacity)) * (showingControls ? 1 : 0);
 
+    // Keep the filmstrip tappable while controls are visible. Opacity can dip below 1
+    // during a dismiss drag; ignoring those hits let taps fall through to the photo.
     return IgnorePointer(
-      ignoring: opacity < 1.0,
+      ignoring: !showingControls,
       child: AnimatedOpacity(
         opacity: opacity,
         duration: Durations.short2,
