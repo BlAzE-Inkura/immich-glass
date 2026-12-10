@@ -302,7 +302,17 @@ class _AssetViewerState extends ConsumerState<AssetViewer> {
             child: const DownloadStatusFloatingButton(),
           ),
         ),
-        bottomNavigationBar: const ViewerBottomAppBar(),
+        bottomNavigationBar: ViewerBottomAppBar(
+          filmstrip: showingControls
+              ? ViewerFilmstrip(
+                  currentIndex: _currentPage,
+                  onJump: (index) {
+                    _pageController.jumpToPage(index);
+                    unawaited(_onAssetChanged(index));
+                  },
+                )
+              : null,
+        ),
         body: Stack(
           children: [
             NotificationListener<ScrollEndNotification>(
@@ -322,19 +332,6 @@ class _AssetViewerState extends ConsumerState<AssetViewer> {
                 ),
               ),
             ),
-            if (showingControls)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 92 + context.padding.bottom,
-                child: ViewerFilmstrip(
-                  currentIndex: _currentPage,
-                  onJump: (index) {
-                    _pageController.jumpToPage(index);
-                    unawaited(_onAssetChanged(index));
-                  },
-                ),
-              ),
             if (!CurrentPlatform.isIOS)
               IgnorePointer(
                 child: AnimatedContainer(

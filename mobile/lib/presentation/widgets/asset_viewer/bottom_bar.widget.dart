@@ -21,16 +21,24 @@ import 'package:immich_ui/immich_ui.dart';
 
 // Resolved here rather than as an ActionColumnButton so a hidden restore
 // takes no slot in the spaceEvenly row below.
-List<Widget> _actionColumnButtons(BuildContext context, WidgetRef ref, List<ActionBuilder> actions) => actions
-    .map((a) => a.create(context, ref))
+List<Widget> _iconActions(BuildContext context, WidgetRef ref, List<ActionBuilder> actions) => actions
+    .map((action) => action.create(context, ref))
     .nonNulls
-    .map<ImmichColumnButton>(
-      (item) => .new(icon: item.icon, label: item.label, onPressed: item.onAction, onLongPress: item.onSecondaryAction),
+    .map(
+      (item) => IconButton(
+        tooltip: item.label,
+        onPressed: () => item.onAction(),
+        onLongPress: item.onSecondaryAction == null ? null : () => item.onSecondaryAction!(),
+        icon: Icon(item.icon),
+        style: IconButton.styleFrom(minimumSize: const Size(48, 48), tapTargetSize: MaterialTapTargetSize.padded),
+      ),
     )
     .toList(growable: false);
 
 class ViewerBottomBar extends ConsumerWidget {
-  const ViewerBottomBar({super.key});
+  const ViewerBottomBar({super.key, this.filmstrip});
+
+  final Widget? filmstrip;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -47,25 +55,23 @@ class ViewerBottomBar extends ConsumerWidget {
     final originalTheme = context.themeData;
 
     final actions = <Widget>[
-      ..._actionColumnButtons(context, ref, const [RestoreAction(source: .viewer), ShareAction(source: .viewer)]),
+      ..._iconActions(context, ref, const [RestoreAction(source: .viewer), ShareAction(source: .viewer)]),
 
       if (!isInLockedView) ...[
         if (!isInTrash) ...[
-          ..._actionColumnButtons(context, ref, const [
+          ..._iconActions(context, ref, const [
             UploadAction(source: .viewer, showProgress: true),
             EditAssetAction(source: .viewer),
           ]),
           if (asset.hasRemote) ImmichColorOverride(color: null, child: AddActionButton(originalTheme: originalTheme)),
         ],
-        ..._actionColumnButtons(context, ref, const [DeleteAction(source: .viewer)]),
+        ..._iconActions(context, ref, const [DeleteAction(source: .viewer)]),
       ],
     ];
 
     return AnimatedSwitcher(
       duration: Durations.short4,
-      child: showingDetails
-          ? const SizedBox.shrink()
-          : Theme(
+      child: Theme(
               data: context.themeData.copyWith(
                 iconTheme: const IconThemeData(size: ImmichIconSize.md, color: Colors.white),
                 textTheme: context.themeData.textTheme.copyWith(
@@ -91,20 +97,24 @@ class ViewerBottomBar extends ConsumerWidget {
                   SafeArea(
                     top: false,
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 4),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          if (asset.isImage) OcrToggleButton(asset: asset),
-                          if (asset.isVideo) VideoControls(videoPlayerName: asset.id),
+                          if (!showingDetails && asset.isImage) OcrToggleButton(asset: asset),
+                          if (!showingDetails && asset.isVideo) VideoControls(videoPlayerName: asset.id),
+                          if (filmstrip != null) filmstrip!,
                           if (!isReadonlyModeEnabled)
                             GlassSurface(
                               radius: GlassTokens.of(context).pillRadius,
                               highlight: GlassHighlight.top,
-                              padding: const EdgeInsets.symmetric(vertical: 6),
+                              padding: const EdgeInsets.symmetric(vertical: 2),
                               child: ImmichColorOverride(
                                 color: Colors.white,
-                                child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: actions),
+                                child: IconTheme(
+                                  data: const IconThemeData(size: 22, color: Colors.white),
+                                  child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: actions),
+                                ),
                               ),
                             ),
                         ],
