@@ -67,6 +67,10 @@ android {
 
     release {
       def hasKeystore = file("../key.jks").exists() && file("../key.jks").length() > 0
+      def requireReleaseSigning = System.getenv("GLASS_REQUIRE_RELEASE_SIGNING") == "true"
+      if (requireReleaseSigning && !hasKeystore) {
+        throw new GradleException("Glass release signing required but android/key.jks is missing")
+      }
       signingConfig hasKeystore ? signingConfigs.release : signingConfigs.debug
       proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
 
