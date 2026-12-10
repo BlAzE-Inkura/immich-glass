@@ -170,14 +170,14 @@ jobs:
             exit 1
           fi
           umask 077
-          printf '%s' "$GLASS_KEYSTORE_BASE64" | base64 -d > android/key.jks
+          printf '%s' "$GLASS_KEYSTORE_BASE64" | base64 -d > android/glass-release.p12
           # Stay above the already published 3040299 and rise with every run.
           BUILD_NUMBER=$((3040300 + GITHUB_RUN_NUMBER))
           echo "versionCode=${BUILD_NUMBER}"
           df -h
           yes | flutter doctor --android-licenses >/dev/null || true
           flutter build apk --release --target-platform android-arm64 --build-number="$BUILD_NUMBER"
-          rm -f android/key.jks
+          rm -f android/glass-release.p12
           ls -lh build/app/outputs/flutter-apk/
 
       - name: Publish rolling pre-release

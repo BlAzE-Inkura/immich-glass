@@ -61,6 +61,7 @@ android/app/.cxx
 ios/fastlane/report.xml
 android/immich-play-store-key.json
 android/key.jks
+android/glass-release.p12
 android/key.properties
 
 # Isar
