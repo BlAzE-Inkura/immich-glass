@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:immich_mobile/theme/glass_tokens.dart';
+import 'package:immich_mobile/widgets/glass/glass_surface.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:immich_mobile/constants/constants.dart';
@@ -338,10 +340,7 @@ class ScrubberState extends ConsumerState<Scrubber> with TickerProviderStateMixi
           _segments.lastWhereOrNull((segment) => segment.startOffset <= scrollOffset)?.scrollLabel ??
           _segments.firstOrNull?.scrollLabel;
       label = labelText != null
-          ? Text(
-              labelText,
-              style: ctx.textTheme.bodyLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.bold),
-            )
+          ? Text(labelText, style: GlassTokens.of(ctx).mono(ctx, size: 12, color: GlassTokens.of(ctx).cyan))
           : null;
     }
 
@@ -425,7 +424,7 @@ class _SegmentWidget extends StatelessWidget {
             alignment: Alignment.center,
             child: Text(
               _segment.date.year.toString(),
-              style: context.textTheme.labelMedium?.copyWith(fontFamily: "GoogleSansCode", fontWeight: FontWeight.w600),
+              style: GlassTokens.of(context).mono(context, size: 12, color: GlassTokens.of(context).onGlass),
             ),
           ),
         ),
@@ -456,7 +455,21 @@ class _ScrollLabel extends StatelessWidget {
               constraints: const BoxConstraints(maxHeight: 28),
               padding: const EdgeInsets.symmetric(horizontal: 10.0),
               alignment: Alignment.center,
-              child: label,
+              child: DefaultTextStyle(
+                style: GlassTokens.of(context).mono(context, size: 12, color: GlassTokens.of(context).cyan),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      margin: const EdgeInsets.only(right: 6),
+                      decoration: BoxDecoration(color: GlassTokens.of(context).cyan, shape: BoxShape.circle),
+                    ),
+                    label,
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -474,19 +487,45 @@ class _Scrubber extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final backgroundColor = context.isDarkTheme
-        ? context.colorScheme.primary.darken(amount: .5)
-        : context.colorScheme.primary;
-
+    final tokens = GlassTokens.of(context);
     return _SlideFadeTransition(
       animation: thumbAnimation,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          if (label != null) _ScrollLabel(label: label!, backgroundColor: backgroundColor, animation: labelAnimation),
-          _CircularThumb(backgroundColor),
+          if (label != null)
+            _ScrollLabel(
+              label: label!,
+              backgroundColor: tokens.background.withValues(alpha: 0.72),
+              animation: labelAnimation,
+            ),
+          const _GlassRail(),
         ],
+      ),
+    );
+  }
+}
+
+class _GlassRail extends StatelessWidget {
+  const _GlassRail();
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = GlassTokens.of(context);
+    return SizedBox(
+      width: 18,
+      height: 72,
+      child: GlassSurface(
+        radius: 9,
+        blur: false,
+        child: Center(
+          child: Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: tokens.cyan, shape: BoxShape.circle),
+          ),
+        ),
       ),
     );
   }

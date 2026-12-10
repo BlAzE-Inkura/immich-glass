@@ -18,6 +18,8 @@ import 'package:immich_mobile/providers/infrastructure/readonly_mode.provider.da
 import 'package:immich_mobile/providers/routes.provider.dart';
 import 'package:immich_mobile/routing/router.dart';
 import 'package:immich_mobile/utils/timezone.dart';
+import 'package:immich_mobile/theme/glass_tokens.dart';
+import 'package:immich_mobile/widgets/glass/glass_surface.dart';
 import 'package:immich_ui/immich_ui.dart';
 
 class ViewerTopAppBar extends ConsumerWidget implements PreferredSizeWidget {
@@ -93,23 +95,30 @@ class ViewerTopAppBar extends ConsumerWidget implements PreferredSizeWidget {
             ),
             SafeArea(
               bottom: false,
-              child: SizedBox(
-                height: preferredSize.height,
-                child: Theme(
-                  data: context.themeData.copyWith(iconTheme: const IconThemeData(size: 22, color: Colors.white)),
-                  child: NavigationToolbar(
-                    centerMiddle: true,
-                    leading: const _AppBarBackButton(),
-                    middle: showingDetails ? null : _AssetInfoTitle(asset: asset),
-                    trailing: !showingDetails && !isReadonlyModeEnabled
-                        ? ImmichColorOverride(
-                            color: Colors.white,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: isInLockedView ? lockedViewActions : actions,
-                            ),
-                          )
-                        : null,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+                child: GlassSurface(
+                  radius: GlassTokens.of(context).pillRadius,
+                  highlight: GlassHighlight.top,
+                  child: SizedBox(
+                    height: preferredSize.height,
+                    child: Theme(
+                      data: context.themeData.copyWith(iconTheme: const IconThemeData(size: 22, color: Colors.white)),
+                      child: NavigationToolbar(
+                        centerMiddle: true,
+                        leading: const _AppBarBackButton(),
+                        middle: showingDetails ? null : _AssetInfoTitle(asset: asset),
+                        trailing: !showingDetails && !isReadonlyModeEnabled
+                            ? ImmichColorOverride(
+                                color: Colors.white,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: isInLockedView ? lockedViewActions : actions,
+                                ),
+                              )
+                            : null,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -160,12 +169,10 @@ class _AssetInfoTitle extends ConsumerWidget {
     final dateFormatted = dateTime.formatDate();
     final timeFormatted = dateTime.formatTime(alwaysUse24HourFormat: alwaysUse24HourFormat);
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(dateFormatted, style: context.textTheme.labelLarge?.copyWith(color: Colors.white)),
-        Text(timeFormatted, style: context.textTheme.labelMedium?.copyWith(color: Colors.white70)),
-      ],
+    final tokens = GlassTokens.of(context);
+    return Text(
+      '$dateFormatted · $timeFormatted',
+      style: TextStyle(fontFamily: tokens.fontFamily, fontWeight: FontWeight.w500, fontSize: 14, color: Colors.white),
     );
   }
 }
